@@ -5,6 +5,12 @@ import AirNetCore
 final class AirNetAppDelegate: NSObject, NSApplicationDelegate {
     weak var store: AirNetStore?
 
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if let icon = BrandIcon.appIconNSImage() {
+            NSApplication.shared.applicationIconImage = icon
+        }
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated {
             store?.cleanupOnQuit()
@@ -37,16 +43,21 @@ struct AirNetApp: App {
         MenuBarExtra {
             MenuBarView(store: store)
         } label: {
-            Label {
-                Text("AirNet")
-            } icon: {
-                Image(systemName: menuBarSymbolName)
-            }
+            menuBarIconLabel
         }
         .menuBarExtraStyle(.window)
     }
 
-    private var menuBarSymbolName: String {
+    @ViewBuilder
+    private var menuBarIconLabel: some View {
+        if store.isCoreRunning, let icon = BrandIcon.menuBarNSImage() {
+            Image(nsImage: icon)
+        } else {
+            Image(systemName: menuBarFallbackSymbol)
+        }
+    }
+
+    private var menuBarFallbackSymbol: String {
         if !store.isCoreRunning {
             return "network.slash"
         }

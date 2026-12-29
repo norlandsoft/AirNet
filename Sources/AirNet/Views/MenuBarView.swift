@@ -9,7 +9,8 @@ struct MenuBarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             // Header
-            HStack {
+            HStack(spacing: 10) {
+                AirNetBrandLogo(size: 28)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("AirNet")
                         .font(.headline)

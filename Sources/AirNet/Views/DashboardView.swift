@@ -30,7 +30,9 @@ struct DashboardView: View {
     }
 
     private var headerRow: some View {
-        HStack(alignment: .center, spacing: 12) {
+        HStack(alignment: .center, spacing: 14) {
+            AirNetBrandLogo(size: 46)
+
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 10) {
                     Text("AirNet")

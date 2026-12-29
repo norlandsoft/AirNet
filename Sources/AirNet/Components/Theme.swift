@@ -1,5 +1,57 @@
 import SwiftUI
+import AppKit
 import AirNetCore
+
+enum BrandIcon {
+    static func appIconNSImage() -> NSImage? {
+        let candidates: [URL?] = [
+            Bundle.main.resourceURL?.appendingPathComponent("Icons/AppIcon-256.png"),
+            Bundle.main.resourceURL?.appendingPathComponent("AppIcon.icns"),
+            URL(fileURLWithPath: "/opt/AirNet/Resources/Icons/AppIcon-256.png")
+        ]
+        for url in candidates.compactMap({ $0 }) {
+            if let img = NSImage(contentsOf: url) {
+                return img
+            }
+        }
+        return nil
+    }
+
+    static func menuBarNSImage() -> NSImage? {
+        let candidates: [URL?] = [
+            Bundle.main.resourceURL?.appendingPathComponent("Icons/MenuBarIcon@2x.png"),
+            Bundle.main.resourceURL?.appendingPathComponent("Icons/MenuBarIcon.png"),
+            URL(fileURLWithPath: "/opt/AirNet/Resources/Icons/MenuBarIcon@2x.png")
+        ]
+        for url in candidates.compactMap({ $0 }) {
+            if let img = NSImage(contentsOf: url) {
+                img.size = NSSize(width: 18, height: 18)
+                img.isTemplate = true
+                return img
+            }
+        }
+        return nil
+    }
+}
+
+struct AirNetBrandLogo: View {
+    var size: CGFloat = 36
+
+    var body: some View {
+        if let nsImage = BrandIcon.appIconNSImage() {
+            Image(nsImage: nsImage)
+                .resizable()
+                .interpolation(.high)
+                .aspectRatio(contentMode: .fit)
+                .frame(width: size, height: size)
+        } else {
+            Image(systemName: "network")
+                .font(.system(size: size * 0.6))
+                .foregroundStyle(.blue)
+                .frame(width: size, height: size)
+        }
+    }
+}
 
 enum Formatters {
     static func bytes(_ count: Int64) -> String {
