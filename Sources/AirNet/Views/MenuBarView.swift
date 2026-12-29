@@ -4,7 +4,7 @@ import AirNetCore
 
 struct MenuBarView: View {
     @Bindable var store: AirNetStore
-    @Environment(\.openWindow) private var openWindow
+    let onOpenMainWindow: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -110,8 +110,7 @@ struct MenuBarView: View {
             // Window & Quit actions
             HStack {
                 Button("打开主界面") {
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
+                    onOpenMainWindow()
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.small)

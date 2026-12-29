@@ -47,6 +47,7 @@ public final class AirNetStore {
     private var trafficTask: Task<Void, Never>?
     private var pollingTask: Task<Void, Never>?
     private var toastDismissTask: Task<Void, Never>?
+    private var hasBootstrapped: Bool = false
 
     public init() {
         let client = HelperIPCClient()
@@ -91,6 +92,14 @@ public final class AirNetStore {
     // MARK: - Lifecycle
 
     public func bootstrapOnLaunch() async {
+        guard !hasBootstrapped else {
+            refreshEnvironmentStatus()
+            if isCoreRunning {
+                await refreshLiveData()
+            }
+            return
+        }
+        hasBootstrapped = true
         refreshEnvironmentStatus()
         // Restore any stale TUN DNS backup left over from a crash if TUN is off
         if !settings.tunEnabled {

@@ -17,17 +17,31 @@ enum BrandIcon {
         return nil
     }
 
-    static func menuBarNSImage() -> NSImage? {
+    static func menuBarNSImage(dimmed: Bool = false) -> NSImage? {
         let candidates: [URL?] = [
             Bundle.main.resourceURL?.appendingPathComponent("Icons/MenuBarIcon@2x.png"),
             Bundle.main.resourceURL?.appendingPathComponent("Icons/MenuBarIcon.png"),
             URL(fileURLWithPath: "/opt/AirNet/Resources/Icons/MenuBarIcon@2x.png")
         ]
         for url in candidates.compactMap({ $0 }) {
-            if let img = NSImage(contentsOf: url) {
-                img.size = NSSize(width: 18, height: 18)
-                img.isTemplate = true
-                return img
+            if let source = NSImage(contentsOf: url) {
+                let targetSize = NSSize(width: 18, height: 18)
+                guard dimmed else {
+                    source.size = targetSize
+                    source.isTemplate = true
+                    return source
+                }
+                let result = NSImage(size: targetSize)
+                result.lockFocus()
+                source.draw(
+                    in: NSRect(origin: .zero, size: targetSize),
+                    from: NSRect(origin: .zero, size: source.size),
+                    operation: .sourceOver,
+                    fraction: 0.45
+                )
+                result.unlockFocus()
+                result.isTemplate = true
+                return result
             }
         }
         return nil
