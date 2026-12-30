@@ -23,10 +23,10 @@ struct ConnectionsView: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("实时连接监控")
-                            .font(.title2.bold())
-                        Text("发现某个网站或应用走错线路？直接点击右侧「直连 / 代理 / 屏蔽」，自动写入白名单并立刻重连")
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                        Text("发现网站或应用走错线路？点击右侧「直连 / 代理 / 屏蔽」，自动写规则并立刻重连")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -48,19 +48,21 @@ struct ConnectionsView: View {
                     }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 6)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.25)))
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
 
                     Toggle("一键加规则时提取主域名", isOn: $useRootDomainOnQuickAdd)
                         .font(.caption)
 
                     Text("\(filteredConnections.count) 个连接")
-                        .font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
+                        .font(.caption.monospacedDigit().weight(.semibold))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(AirNetPalette.cyan.opacity(0.14), in: Capsule())
+                        .foregroundStyle(AirNetPalette.cyan)
                 }
             }
-            .padding(20)
-            .background(.bar)
+            .padding(22)
 
             Divider()
 
@@ -82,11 +84,14 @@ struct ConnectionsView: View {
                 List {
                     ForEach(filteredConnections) { conn in
                         connectionRow(conn)
+                            .listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
             }
         }
+        .background(AirNetCanvasBackground())
     }
 
     private func connectionRow(_ conn: MihomoConnection) -> some View {
@@ -126,24 +131,20 @@ struct ConnectionsView: View {
                     .foregroundStyle(.secondary)
             }
 
-            // One-click routing buttons
-            HStack(spacing: 4) {
-                Button("直连") {
+            HStack(spacing: 5) {
+                quickActionPill("直连", color: AirNetPalette.emerald) {
                     Task { await store.addRuleFromConnection(conn, category: .whitelist, useRootDomain: useRootDomainOnQuickAdd) }
                 }
-                .controlSize(.small)
                 .help("加入直连白名单并断开旧连接重连")
 
-                Button("代理") {
+                quickActionPill("代理", color: AirNetPalette.cyan) {
                     Task { await store.addRuleFromConnection(conn, category: .proxy, useRootDomain: useRootDomainOnQuickAdd) }
                 }
-                .controlSize(.small)
                 .help("加入强制代理并断开旧连接重连")
 
-                Button("屏蔽") {
+                quickActionPill("屏蔽", color: AirNetPalette.rose) {
                     Task { await store.addRuleFromConnection(conn, category: .blocklist, useRootDomain: useRootDomainOnQuickAdd) }
                 }
-                .controlSize(.small)
                 .help("加入屏蔽黑名单并断开连接")
 
                 Button {
@@ -151,11 +152,28 @@ struct ConnectionsView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
                 .help("仅断开此连接")
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
+    }
+
+    private func quickActionPill(_ title: String, color: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .strokeBorder(color.opacity(0.32), lineWidth: 0.75)
+                )
+                .foregroundStyle(color)
+        }
+        .buttonStyle(.plain)
     }
 }

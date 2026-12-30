@@ -172,6 +172,8 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(AirNetCanvasBackground())
         .navigationTitle("偏好设置")
         .onAppear {
             portInput = String(store.settings.mixedPort)

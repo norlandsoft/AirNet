@@ -12,10 +12,10 @@ struct ProfilesView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text("订阅与配置管理")
-                        .font(.title2.bold())
-                    Text("支持机场 Clash/Mihomo 订阅链接与本地 YAML 导入；更新订阅绝不覆盖你的个人白名单与规则")
+                        .font(.system(size: 22, weight: .bold, design: .rounded))
+                    Text("支持机场 Clash/Mihomo 订阅与本地 YAML 导入；更新订阅绝不覆盖你的个人白名单与规则")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -33,9 +33,9 @@ struct ProfilesView: View {
                     Label("添加订阅链接", systemImage: "plus")
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(AirNetPalette.cyan)
             }
-            .padding(20)
-            .background(.bar)
+            .padding(22)
 
             Divider()
 
@@ -50,6 +50,7 @@ struct ProfilesView: View {
                             showAddRemoteSheet = true
                         }
                         .buttonStyle(.borderedProminent)
+                        .tint(AirNetPalette.cyan)
 
                         Button("导入本地 YAML") {
                             pickLocalYAML()
@@ -64,10 +65,11 @@ struct ProfilesView: View {
                             profileCard(profile)
                         }
                     }
-                    .padding(20)
+                    .padding(22)
                 }
             }
         }
+        .background(AirNetCanvasBackground())
         .sheet(isPresented: $showAddRemoteSheet) {
             addRemoteSheet
         }
@@ -76,25 +78,33 @@ struct ProfilesView: View {
     private func profileCard(_ profile: ProfileItem) -> some View {
         let isActive = store.activeProfileID == profile.id
 
-        return CardContainer {
+        return CardContainer(accent: AirNetPalette.cyan, isHighlighted: isActive) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center) {
                     Button {
                         Task { await store.selectProfile(id: profile.id) }
                     } label: {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 12) {
                             Image(systemName: isActive ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(isActive ? .blue : .secondary)
-                            VStack(alignment: .leading, spacing: 2) {
+                                .font(.title2)
+                                .foregroundStyle(isActive ? AirNetPalette.cyan : .secondary)
+                            VStack(alignment: .leading, spacing: 3) {
                                 HStack(spacing: 8) {
                                     Text(profile.name)
                                         .font(.headline)
                                     Text(profile.sourceType == .remote ? "远程订阅" : "本地导入")
-                                        .font(.caption2)
-                                        .padding(.horizontal, 6)
+                                        .font(.caption2.weight(.semibold))
+                                        .padding(.horizontal, 7)
                                         .padding(.vertical, 2)
-                                        .background(.quaternary, in: Capsule())
+                                        .background(Color.primary.opacity(0.07), in: Capsule())
+                                    if isActive {
+                                        Text("当前使用")
+                                            .font(.caption2.weight(.bold))
+                                            .padding(.horizontal, 7)
+                                            .padding(.vertical, 2)
+                                            .background(AirNetPalette.cyan.opacity(0.16), in: Capsule())
+                                            .foregroundStyle(AirNetPalette.cyan)
+                                    }
                                 }
                                 Text("\(profile.nodeCount) 个节点 · \(profile.ruleCount) 条订阅规则 · 更新于 \(Formatters.relativeDate(profile.updatedAt))")
                                     .font(.caption)
@@ -138,9 +148,9 @@ struct ProfilesView: View {
                 }
 
                 if let usage = profile.usage, usage.total > 0 {
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 5) {
                         ProgressView(value: usage.progress)
-                            .tint(usage.progress > 0.85 ? .orange : .blue)
+                            .tint(usage.progress > 0.85 ? AirNetPalette.amber : AirNetPalette.cyan)
                         HStack {
                             Text("已用 \(Formatters.bytes(usage.used)) / 总计 \(Formatters.bytes(usage.total))")
                             Spacer()
@@ -154,10 +164,6 @@ struct ProfilesView: View {
                 }
             }
         }
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(isActive ? Color.accentColor : Color.clear, lineWidth: 1.5)
-        )
     }
 
     private var addRemoteSheet: some View {
@@ -186,6 +192,7 @@ struct ProfilesView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
+                .tint(AirNetPalette.cyan)
                 .keyboardShortcut(.defaultAction)
                 .disabled(remoteURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isBusy)
             }

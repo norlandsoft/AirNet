@@ -34,15 +34,22 @@ struct WhitelistView: View {
         }
     }
 
+    private func accentColor(for category: RuleCategory) -> Color {
+        switch category {
+        case .whitelist: return AirNetPalette.emerald
+        case .proxy: return AirNetPalette.cyan
+        case .blocklist: return AirNetPalette.rose
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            // Top bar with category switcher
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("白名单与黑白名单")
-                            .font(.title2.bold())
-                        Text("无需写 YAML 语法，输入网址/域名/IP/应用名即刻生效，更新机场订阅绝不被覆盖")
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
+                        Text("无需手写 YAML，输入网址/域名/IP/应用名即刻热重载，更新机场订阅绝不被覆盖")
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -54,18 +61,49 @@ struct WhitelistView: View {
                     }
                 }
 
-                Picker("清单分类", selection: $selectedCategory) {
+                // Modern category pills
+                HStack(spacing: 8) {
                     ForEach(RuleCategory.allCases) { cat in
                         let count = store.userRules.filter { $0.category == cat }.count
-                        Text("\(cat.displayName) (\(count))").tag(cat)
+                        let selected = selectedCategory == cat
+                        let tint = accentColor(for: cat)
+                        Button {
+                            selectedCategory = cat
+                        } label: {
+                            HStack(spacing: 7) {
+                                Circle()
+                                    .fill(selected ? Color.white : tint)
+                                    .frame(width: 7, height: 7)
+                                Text(cat.displayName)
+                                    .font(.callout.weight(.semibold))
+                                Text("\(count)")
+                                    .font(.caption2.monospacedDigit().weight(.bold))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 1.5)
+                                    .background(
+                                        (selected ? Color.white.opacity(0.24) : Color.primary.opacity(0.08)),
+                                        in: Capsule()
+                                    )
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .background(
+                                selected ? tint : Color.primary.opacity(0.055),
+                                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(selected ? tint.opacity(0.9) : Color.primary.opacity(0.08), lineWidth: 0.75)
+                            )
+                            .foregroundStyle(selected ? .white : .primary)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
-                .pickerStyle(.segmented)
 
                 quickAddPanel
             }
-            .padding(20)
-            .background(.bar)
+            .padding(22)
 
             Divider()
 
@@ -86,10 +124,10 @@ struct WhitelistView: View {
                 }
                 Spacer()
                 Text("共 \(filteredRules.count) 条")
-                    .font(.caption)
+                    .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 22)
             .padding(.vertical, 10)
 
             Divider()
@@ -105,11 +143,14 @@ struct WhitelistView: View {
                 List {
                     ForEach(filteredRules) { rule in
                         ruleRow(rule)
+                            .listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(.inset)
+                .scrollContentBackground(.hidden)
             }
         }
+        .background(AirNetCanvasBackground())
         .sheet(item: $editingRule) { rule in
             RuleEditorSheet(
                 availableTargets: store.availableRuleTargets,
@@ -134,7 +175,8 @@ struct WhitelistView: View {
     }
 
     private var quickAddPanel: some View {
-        CardContainer {
+        let tint = accentColor(for: selectedCategory)
+        return CardContainer(accent: tint, isHighlighted: true, padding: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 10) {
                     TextField(
@@ -159,6 +201,7 @@ struct WhitelistView: View {
                         Label("添加", systemImage: "plus")
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(tint)
                     .disabled(quickInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
 
@@ -199,6 +242,7 @@ struct WhitelistView: View {
                 set: { _ in Task { await store.toggleRule(id: rule.id) } }
             ))
             .toggleStyle(.switch)
+            .tint(accentColor(for: rule.category))
             .controlSize(.small)
             .labelsHidden()
 
@@ -260,7 +304,7 @@ struct WhitelistView: View {
             .buttonStyle(.borderless)
             .help("删除规则")
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, 5)
     }
 
     private func addQuickItem() {

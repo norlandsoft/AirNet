@@ -176,4 +176,52 @@ final class AirNetCoreTests: XCTestCase {
         XCTAssertEqual(proc.terminationStatus, 0, "mihomo -t failed:\n\(out)\nYAML:\n\(composed.yamlString)")
         XCTAssertTrue(out.contains("test is successful"), "Unexpected mihomo output: \(out)")
     }
+
+    @MainActor
+    func testActiveNodeInfoResolvesNestedProxyGroups() {
+        let store = AirNetStore()
+        store.isCoreRunning = true
+        store.settings.proxyMode = .rule
+        store.proxyGroupNames = ["🚀 节点选择", "♻️ 自动选择"]
+        store.resolvedDefaultProxyTarget = "🚀 节点选择"
+        store.proxies = [
+            "🚀 节点选择": MihomoProxyNode(
+                name: "🚀 节点选择",
+                type: "Selector",
+                now: "♻️ 自动选择",
+                all: ["♻️ 自动选择", "🇭🇰 香港 01", "DIRECT"],
+                history: nil,
+                udp: true,
+                alive: true
+            ),
+            "♻️ 自动选择": MihomoProxyNode(
+                name: "♻️ 自动选择",
+                type: "URLTest",
+                now: "🇭🇰 香港 01",
+                all: ["🇭🇰 香港 01", "🇯🇵 日本 01"],
+                history: nil,
+                udp: true,
+                alive: true
+            ),
+            "🇭🇰 香港 01": MihomoProxyNode(
+                name: "🇭🇰 香港 01",
+                type: "Vless",
+                now: nil,
+                all: nil,
+                history: [MihomoDelayHistory(time: nil, delay: 48)],
+                udp: true,
+                alive: true
+            )
+        ]
+
+        let info = store.activeNodeInfo
+        XCTAssertNotNil(info)
+        XCTAssertEqual(info?.primaryGroup, "🚀 节点选择")
+        XCTAssertEqual(info?.selectedInGroup, "♻️ 自动选择")
+        XCTAssertEqual(info?.resolvedNodeName, "🇭🇰 香港 01")
+        XCTAssertEqual(info?.chain, ["🚀 节点选择", "♻️ 自动选择", "🇭🇰 香港 01"])
+        XCTAssertEqual(info?.nodeType, "Vless")
+        XCTAssertEqual(info?.delay, 48)
+        XCTAssertEqual(info?.isGroupSelectable, true)
+    }
 }

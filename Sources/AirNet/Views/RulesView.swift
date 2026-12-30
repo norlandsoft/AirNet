@@ -32,12 +32,11 @@ struct RulesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Header + Built-in Rule Match Tester
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    VStack(alignment: .leading, spacing: 2) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text("可视化规则分流")
-                            .font(.title2.bold())
+                            .font(.system(size: 22, weight: .bold, design: .rounded))
                         Text("规则按从上到下顺序匹配；拖拽「我的规则」即可直接调整优先级")
                             .font(.callout)
                             .foregroundStyle(.secondary)
@@ -49,9 +48,9 @@ struct RulesView: View {
                         Label("新建分流规则", systemImage: "plus")
                     }
                     .buttonStyle(.borderedProminent)
+                    .tint(AirNetPalette.cyan)
                 }
 
-                // Live Rule Hit Tester
                 ruleTesterCard
 
                 HStack {
@@ -60,7 +59,7 @@ struct RulesView: View {
                         Text("订阅自带规则 (\(store.subscriptionRules.count))").tag(RulesTab.subscription)
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: 380)
+                    .frame(width: 390)
 
                     Spacer()
 
@@ -69,7 +68,7 @@ struct RulesView: View {
                             .foregroundStyle(.secondary)
                         TextField("过滤规则…", text: $searchText)
                             .textFieldStyle(.plain)
-                            .frame(width: 200)
+                            .frame(width: 210)
                         if !searchText.isEmpty {
                             Button { searchText = "" } label: {
                                 Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
@@ -78,13 +77,12 @@ struct RulesView: View {
                         }
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.25)))
+                    .padding(.vertical, 6)
+                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.primary.opacity(0.1)))
                 }
             }
-            .padding(20)
-            .background(.bar)
+            .padding(22)
 
             Divider()
 
@@ -94,6 +92,7 @@ struct RulesView: View {
                 subscriptionRulesList
             }
         }
+        .background(AirNetCanvasBackground())
         .sheet(isPresented: $showCreateSheet) {
             RuleEditorSheet(
                 availableTargets: store.availableRuleTargets,
@@ -113,12 +112,12 @@ struct RulesView: View {
     }
 
     private var ruleTesterCard: some View {
-        CardContainer {
+        CardContainer(accent: AirNetPalette.cyan, isHighlighted: evaluation != nil, padding: 14) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass.circle.fill")
                         .font(.title3)
-                        .foregroundStyle(.blue)
+                        .foregroundStyle(AirNetPalette.cyan)
                     TextField("分流命中测试器：输入任意网址、域名、IP 或 process:Safari，立刻查看走哪条规则…", text: $testQuery)
                         .textFieldStyle(.roundedBorder)
                     if !testQuery.isEmpty {
@@ -132,10 +131,13 @@ struct RulesView: View {
                         if let matched = eval.matchedRule {
                             Text(matched.source.displayLabel)
                                 .font(.caption2.bold())
-                                .padding(.horizontal, 7)
+                                .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
-                                .background(matched.source.isUser ? Color.purple.opacity(0.18) : Color.secondary.opacity(0.15), in: Capsule())
-                                .foregroundStyle(matched.source.isUser ? .purple : .secondary)
+                                .background(
+                                    (matched.source.isUser ? AirNetPalette.indigo : Color.secondary).opacity(0.18),
+                                    in: Capsule()
+                                )
+                                .foregroundStyle(matched.source.isUser ? AirNetPalette.indigo : .secondary)
 
                             Text(eval.explanation)
                                 .font(.caption)
@@ -145,7 +147,7 @@ struct RulesView: View {
                             TargetBadge(target: matched.target)
                         } else {
                             Image(systemName: "questionmark.circle")
-                                .foregroundStyle(.orange)
+                                .foregroundStyle(AirNetPalette.amber)
                             Text(eval.explanation)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -178,19 +180,23 @@ struct RulesView: View {
             List {
                 ForEach(matched) { rule in
                     myRuleRow(rule, index: nil)
+                        .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         } else {
             List {
                 ForEach(Array(store.userRules.enumerated()), id: \.element.id) { idx, rule in
                     myRuleRow(rule, index: idx + 1)
+                        .listRowBackground(Color.clear)
                 }
                 .onMove { source, destination in
                     Task { await store.moveRules(from: source, to: destination) }
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         }
     }
 
@@ -202,7 +208,7 @@ struct RulesView: View {
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                     Text("#\(index)")
-                        .font(.caption.monospacedDigit())
+                        .font(.caption.monospacedDigit().weight(.semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: 28, alignment: .trailing)
                 }
@@ -213,6 +219,7 @@ struct RulesView: View {
                 set: { _ in Task { await store.toggleRule(id: rule.id) } }
             ))
             .toggleStyle(.switch)
+            .tint(AirNetPalette.cyan)
             .controlSize(.small)
             .labelsHidden()
 
@@ -252,7 +259,7 @@ struct RulesView: View {
             .buttonStyle(.borderless)
             .help("删除")
         }
-        .padding(.vertical, 3)
+        .padding(.vertical, 4)
     }
 
     @ViewBuilder
@@ -314,7 +321,8 @@ struct RulesView: View {
                             .frame(width: 68)
                         }
                     }
-                    .padding(.vertical, 2)
+                    .padding(.vertical, 3)
+                    .listRowBackground(Color.clear)
                 }
 
                 if filteredSubscriptionRules.count > 500 {
@@ -322,9 +330,11 @@ struct RulesView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .padding(.vertical, 6)
+                        .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.inset)
+            .scrollContentBackground(.hidden)
         }
     }
 }

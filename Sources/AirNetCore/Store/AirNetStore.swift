@@ -6,6 +6,19 @@ private struct ProfilesIndexDocument: Codable {
     var profiles: [ProfileItem]
 }
 
+public struct ActiveNodeInfo: Equatable, Sendable {
+    public let primaryGroup: String?
+    public let selectedInGroup: String
+    public let resolvedNodeName: String
+    public let chain: [String]
+    public let nodeType: String
+    public let delay: Int?
+    public let isDirect: Bool
+    public let isReject: Bool
+    public let selectableNodes: [String]
+    public let isGroupSelectable: Bool
+}
+
 @MainActor
 @Observable
 public final class AirNetStore {
@@ -83,6 +96,67 @@ public final class AirNetStore {
         return proxies.values
             .filter { $0.isGroup && $0.name != "GLOBAL" }
             .sorted { $0.name < $1.name }
+    }
+
+    /// Resolves the currently active outbound node, following nested proxy groups to the final leaf node.
+    public var activeNodeInfo: ActiveNodeInfo? {
+        guard isCoreRunning else { return nil }
+
+        if settings.proxyMode == .direct {
+            return ActiveNodeInfo(
+                primaryGroup: nil,
+                selectedInGroup: "DIRECT",
+                resolvedNodeName: "DIRECT（全局直连）",
+                chain: ["DIRECT"],
+                nodeType: "Direct",
+                delay: nil,
+                isDirect: true,
+                isReject: false,
+                selectableNodes: [],
+                isGroupSelectable: false
+            )
+        }
+
+        let entryGroup: MihomoProxyNode?
+        if settings.proxyMode == .global, let globalGroup = proxies["GLOBAL"] {
+            entryGroup = globalGroup
+        } else if let resolvedGroup = proxies[resolvedDefaultProxyTarget], resolvedGroup.isGroup {
+            entryGroup = resolvedGroup
+        } else {
+            entryGroup = selectableProxyGroups.first
+        }
+
+        guard let group = entryGroup else { return nil }
+
+        let firstSelection = group.now ?? group.all?.first ?? "DIRECT"
+        var chain: [String] = [group.name]
+        var currentName = firstSelection
+        var visited: Set<String> = [group.name]
+
+        while !visited.contains(currentName) {
+            visited.insert(currentName)
+            chain.append(currentName)
+            if let nextNode = proxies[currentName], nextNode.isGroup, let nextNow = nextNode.now, !nextNow.isEmpty {
+                currentName = nextNow
+            } else {
+                break
+            }
+        }
+
+        let leafNode = proxies[currentName]
+        let upper = currentName.uppercased()
+        return ActiveNodeInfo(
+            primaryGroup: group.name,
+            selectedInGroup: firstSelection,
+            resolvedNodeName: currentName,
+            chain: chain,
+            nodeType: leafNode?.type ?? (upper == "DIRECT" ? "Direct" : (upper == "REJECT" ? "Reject" : "Proxy")),
+            delay: leafNode?.latestDelay,
+            isDirect: upper == "DIRECT",
+            isReject: upper == "REJECT" || upper == "REJECT-DROP",
+            selectableNodes: group.all ?? [],
+            isGroupSelectable: group.isSelectable
+        )
     }
 
     public func makeClient() -> MihomoClient {
